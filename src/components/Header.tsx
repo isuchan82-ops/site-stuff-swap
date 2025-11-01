@@ -13,7 +13,7 @@ export const Header = () => {
           <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary">
             <span className="text-xl font-bold text-primary-foreground">건</span>
           </div>
-          <span className="text-xl font-bold text-foreground">건마켓</span>
+          <span className="text-xl font-bold text-foreground">건설 마켓</span>
         </Link>
 
         <nav className="hidden md:flex items-center gap-6">
