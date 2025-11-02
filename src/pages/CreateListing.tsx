@@ -50,6 +50,21 @@ const CreateListing = () => {
       return;
     }
 
+    // Save to localStorage
+    const newListing = {
+      id: `listing-${Date.now()}`,
+      title: formData.title,
+      price: parseInt(formData.price),
+      type: formData.type as "sale" | "buy" | "rent" | "lease",
+      location: formData.location,
+      imageUrl: images[0] || "https://images.unsplash.com/photo-1581094271901-8022df4466f9?w=800&auto=format&fit=crop",
+      timeAgo: "방금 전",
+      status: "available" as const,
+    };
+
+    const existingListings = JSON.parse(localStorage.getItem("userListings") || "[]");
+    localStorage.setItem("userListings", JSON.stringify([newListing, ...existingListings]));
+
     toast.success("자재가 등록되었습니다!");
     setTimeout(() => {
       navigate("/");

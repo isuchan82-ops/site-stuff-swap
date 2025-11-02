@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Header } from "@/components/Header";
 import { MaterialCard, Material } from "@/components/MaterialCard";
 import { Button } from "@/components/ui/button";
@@ -91,6 +91,12 @@ const Index = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("전체");
   const [selectedType, setSelectedType] = useState("all");
+  const [allMaterials, setAllMaterials] = useState<Material[]>(mockMaterials);
+
+  useEffect(() => {
+    const userListings = JSON.parse(localStorage.getItem("userListings") || "[]");
+    setAllMaterials([...userListings, ...mockMaterials]);
+  }, []);
 
   return (
     <div className="min-h-screen bg-background">
@@ -175,10 +181,10 @@ const Index = () => {
       <section className="container mx-auto px-4 py-8">
         <div className="mb-6 flex items-center justify-between">
           <h2 className="text-2xl font-bold">최근 등록 자재</h2>
-          <p className="text-sm text-muted-foreground">총 {mockMaterials.length}개</p>
+          <p className="text-sm text-muted-foreground">총 {allMaterials.length}개</p>
         </div>
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {mockMaterials.map((material) => (
+          {allMaterials.map((material) => (
             <MaterialCard key={material.id} material={material} />
           ))}
         </div>
