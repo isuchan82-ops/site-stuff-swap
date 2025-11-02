@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Search, Plus, User, Menu } from "lucide-react";
+import { Search, Plus, User, Menu, Coins } from "lucide-react";
 import { useState } from "react";
 
 export const Header = () => {
@@ -26,9 +26,18 @@ export const Header = () => {
           <Link to="/my-page" className="text-sm font-medium transition-colors hover:text-primary">
             마이페이지
           </Link>
+          <div className="flex items-center gap-2 px-3 py-1.5 bg-primary/10 rounded-lg border border-primary/20">
+            <Coins className="h-4 w-4 text-primary" />
+            <span className="text-sm font-semibold text-foreground">50,000</span>
+            <span className="text-xs text-muted-foreground">토큰</span>
+          </div>
         </nav>
 
         <div className="flex items-center gap-2">
+          <div className="flex md:hidden items-center gap-1.5 px-2 py-1 bg-primary/10 rounded-lg border border-primary/20">
+            <Coins className="h-3.5 w-3.5 text-primary" />
+            <span className="text-xs font-semibold text-foreground">50,000</span>
+          </div>
           <Link to="/create-listing" className="hidden md:block">
             <Button variant="hero" size="default">
               <Plus className="mr-2 h-4 w-4" />
