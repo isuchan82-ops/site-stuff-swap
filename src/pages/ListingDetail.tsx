@@ -1,5 +1,6 @@
-import { useState } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useState, useEffect } from "react";
+import { useParams, Link, useNavigate } from "react-router-dom";
+import { Material } from "@/components/MaterialCard";
 import { Header } from "@/components/Header";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -15,46 +16,75 @@ import {
   ChevronLeft,
 } from "lucide-react";
 
-const ListingDetail = () => {
-  const { id } = useParams();
-  const [isLiked, setIsLiked] = useState(false);
-
-  // Mock data
-  const listing = {
-    id: id,
+// Mock materials data (same as in Index.tsx)
+const mockMaterials = [
+  {
+    id: "1",
     title: "H빔 철골 200x200 (10개)",
     price: 1500000,
     type: "sale",
-    location: "서울 강남구 역삼동",
-    images: [
-      "https://images.unsplash.com/photo-1581094271901-8022df4466f9?w=1200&auto=format&fit=crop",
-      "https://images.unsplash.com/photo-1590856029826-c7a73142bbf1?w=1200&auto=format&fit=crop",
-      "https://images.unsplash.com/photo-1504307651254-35680f356dfd?w=1200&auto=format&fit=crop",
-    ],
-    description: `H빔 철골 200x200 규격 제품 10개 판매합니다.
-
-상태: 거의 새 것 (사용 기간 1개월 미만)
-규격: 200x200x8x12mm
-길이: 12m
-수량: 10개
-
-현장 철거 후 보관 중이며, 상태 매우 양호합니다.
-직접 수령 가능하시면 가격 조율 가능합니다.
-
-문의 및 실물 확인 환영합니다.`,
+    location: "서울 강남구",
+    imageUrl: "https://images.unsplash.com/photo-1581094271901-8022df4466f9?w=800&auto=format&fit=crop",
     timeAgo: "2시간 전",
-    views: 145,
-    likes: 12,
     status: "available",
-    seller: {
-      name: "김건설",
-      avatar: "",
-      rating: 4.8,
-      reviews: 23,
-      responseRate: 95,
-    },
-  };
+  },
+  {
+    id: "2",
+    title: "콘크리트 블록 (200개 이상)",
+    price: 800000,
+    type: "sale",
+    location: "인천 부평구",
+    imageUrl: "https://images.unsplash.com/photo-1572981779307-38b8cabb2407?w=800&auto=format&fit=crop",
+    timeAgo: "5시간 전",
+    status: "available",
+  },
+  {
+    id: "3",
+    title: "건설용 비계파이프 일괄",
+    price: 3000000,
+    type: "rent",
+    location: "경기 성남시",
+    imageUrl: "https://images.unsplash.com/photo-1590856029826-c7a73142bbf1?w=800&auto=format&fit=crop",
+    timeAgo: "1일 전",
+    status: "reserved",
+  },
+  {
+    id: "4",
+    title: "철근 D19 (1톤)",
+    price: 2200000,
+    type: "sale",
+    location: "서울 송파구",
+    imageUrl: "https://images.unsplash.com/photo-1504307651254-35680f356dfd?w=800&auto=format&fit=crop",
+    timeAgo: "3시간 전",
+    status: "available",
+  },
+  {
+    id: "5",
+    title: "각파이프 100x100x5T",
+    price: 450000,
+    type: "sale",
+    location: "부산 해운대구",
+    imageUrl: "https://images.unsplash.com/photo-1513828583688-c52646db42da?w=800&auto=format&fit=crop",
+    timeAgo: "6시간 전",
+    status: "available",
+  },
+  {
+    id: "6",
+    title: "타워크레인 임대 (월단위)",
+    price: 15000000,
+    type: "lease",
+    location: "경기 광명시",
+    imageUrl: "https://images.unsplash.com/photo-1589939705384-5185137a7f0f?w=800&auto=format&fit=crop",
+    timeAgo: "2일 전",
+    status: "sold",
+  },
+];
 
+const ListingDetail = () => {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const [isLiked, setIsLiked] = useState(false);
+  const [material, setMaterial] = useState<Material | null>(null);
   const [selectedImage, setSelectedImage] = useState(0);
 
   const typeLabels: Record<string, string> = {
@@ -68,6 +98,57 @@ const ListingDetail = () => {
     available: "거래가능",
     reserved: "예약중",
     sold: "거래완료",
+  };
+
+  useEffect(() => {
+    // Get user listings from localStorage
+    const userListings = JSON.parse(localStorage.getItem("userListings") || "[]");
+    const allMaterials = [...userListings, ...mockMaterials];
+    
+    // Find the material by id
+    const foundMaterial = allMaterials.find((m: Material) => m.id === id);
+    
+    if (foundMaterial) {
+      setMaterial(foundMaterial);
+    }
+  }, [id]);
+
+  if (!material) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Header />
+        <div className="container mx-auto px-4 py-20 text-center">
+          <h2 className="mb-4 text-2xl font-bold">자재를 찾을 수 없습니다</h2>
+          <Link to="/">
+            <Button variant="hero">홈으로 돌아가기</Button>
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  // Convert single image to array for display
+  const images = [material.imageUrl];
+  
+  const listing = {
+    ...material,
+    images,
+    description: `${material.title}
+
+거래 지역: ${material.location}
+거래 유형: ${typeLabels[material.type]}
+상태: ${statusLabels[material.status]}
+
+문의 및 실물 확인 환영합니다.`,
+    views: Math.floor(Math.random() * 200) + 50,
+    likes: Math.floor(Math.random() * 30) + 5,
+    seller: {
+      name: "판매자",
+      avatar: "",
+      rating: 4.8,
+      reviews: 23,
+      responseRate: 95,
+    },
   };
 
   return (
