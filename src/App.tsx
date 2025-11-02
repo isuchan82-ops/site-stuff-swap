@@ -9,6 +9,7 @@ import ListingDetail from "./pages/ListingDetail";
 import CreateListing from "./pages/CreateListing";
 import Auth from "./pages/Auth";
 import MyPage from "./pages/MyPage";
+import TokenMarket from "./pages/TokenMarket";
 
 const queryClient = new QueryClient();
 
@@ -24,6 +25,7 @@ const App = () => (
           <Route path="/create-listing" element={<CreateListing />} />
           <Route path="/auth" element={<Auth />} />
           <Route path="/my-page" element={<MyPage />} />
+          <Route path="/token-market" element={<TokenMarket />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>
