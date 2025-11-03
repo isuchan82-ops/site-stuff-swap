@@ -20,6 +20,9 @@ export const Header = () => {
           <Link to="/" className="text-sm font-medium transition-colors hover:text-primary">
             홈
           </Link>
+          <Link to="/materials" className="text-sm font-medium transition-colors hover:text-primary">
+            자재
+          </Link>
           <Link to="/create-listing" className="text-sm font-medium transition-colors hover:text-primary">
             판매하기
           </Link>
@@ -74,6 +77,13 @@ export const Header = () => {
               onClick={() => setIsMenuOpen(false)}
             >
               홈
+            </Link>
+            <Link
+              to="/materials"
+              className="rounded-lg px-4 py-2 text-sm font-medium transition-colors hover:bg-muted"
+              onClick={() => setIsMenuOpen(false)}
+            >
+              자재
             </Link>
             <Link
               to="/create-listing"

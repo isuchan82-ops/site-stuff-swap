@@ -7,6 +7,8 @@ import Index from "./pages/Index";
 import NotFound from "./pages/NotFound";
 import ListingDetail from "./pages/ListingDetail";
 import CreateListing from "./pages/CreateListing";
+import EditListing from "./pages/EditListing";
+import Materials from "./pages/Materials";
 import Auth from "./pages/Auth";
 import MyPage from "./pages/MyPage";
 import TokenMarket from "./pages/TokenMarket";
@@ -21,8 +23,10 @@ const App = () => (
       <BrowserRouter>
         <Routes>
           <Route path="/" element={<Index />} />
+          <Route path="/materials" element={<Materials />} />
           <Route path="/listing/:id" element={<ListingDetail />} />
           <Route path="/create-listing" element={<CreateListing />} />
+          <Route path="/edit-listing/:id" element={<EditListing />} />
           <Route path="/auth" element={<Auth />} />
           <Route path="/my-page" element={<MyPage />} />
           <Route path="/token-market" element={<TokenMarket />} />
