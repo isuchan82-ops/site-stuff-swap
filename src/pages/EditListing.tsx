@@ -73,12 +73,14 @@ const EditListing = () => {
     }
 
     const userListings = JSON.parse(localStorage.getItem("userListings") || "[]");
+    const price = parseInt(formData.price);
     const updatedListings = userListings.map((listing: Material) => {
       if (listing.id === id) {
         return {
           ...listing,
           title: formData.title,
-          price: parseInt(formData.price),
+          price: price,
+          tokenPrice: Math.max(1, Math.round(price / 500000)),
           type: formData.type as "sale" | "buy" | "rent" | "lease",
           location: formData.location,
           imageUrl: images[0] || listing.imageUrl,

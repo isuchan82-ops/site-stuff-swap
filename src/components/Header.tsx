@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Search, Plus, User, Menu, Coins } from "lucide-react";
+import { Search, Plus, User, Menu, Coins, MessageCircle } from "lucide-react";
 import { useState } from "react";
 
 export const Header = () => {
@@ -28,6 +28,9 @@ export const Header = () => {
           </Link>
           <Link to="/my-page" className="text-sm font-medium transition-colors hover:text-primary">
             마이페이지
+          </Link>
+          <Link to="/chat" className="text-sm font-medium transition-colors hover:text-primary">
+            채팅
           </Link>
           <Link to="/token-market">
             <div className="flex items-center gap-2 px-3 py-1.5 bg-primary/10 rounded-lg border border-primary/20 hover:bg-primary/20 transition-colors cursor-pointer">
@@ -98,6 +101,13 @@ export const Header = () => {
               onClick={() => setIsMenuOpen(false)}
             >
               마이페이지
+            </Link>
+            <Link
+              to="/chat"
+              className="rounded-lg px-4 py-2 text-sm font-medium transition-colors hover:bg-muted"
+              onClick={() => setIsMenuOpen(false)}
+            >
+              채팅
             </Link>
           </nav>
         </div>

@@ -51,10 +51,12 @@ const CreateListing = () => {
     }
 
     // Save to localStorage
+    const price = parseInt(formData.price);
     const newListing = {
       id: `listing-${Date.now()}`,
       title: formData.title,
-      price: parseInt(formData.price),
+      price: price,
+      tokenPrice: Math.max(1, Math.round(price / 500000)),
       type: formData.type as "sale" | "buy" | "rent" | "lease",
       location: formData.location,
       imageUrl: images[0] || "https://images.unsplash.com/photo-1581094271901-8022df4466f9?w=800&auto=format&fit=crop",

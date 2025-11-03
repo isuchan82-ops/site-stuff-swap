@@ -12,6 +12,7 @@ import Materials from "./pages/Materials";
 import Auth from "./pages/Auth";
 import MyPage from "./pages/MyPage";
 import TokenMarket from "./pages/TokenMarket";
+import Chat from "./pages/Chat";
 
 const queryClient = new QueryClient();
 
@@ -30,6 +31,7 @@ const App = () => (
           <Route path="/auth" element={<Auth />} />
           <Route path="/my-page" element={<MyPage />} />
           <Route path="/token-market" element={<TokenMarket />} />
+          <Route path="/chat" element={<Chat />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>

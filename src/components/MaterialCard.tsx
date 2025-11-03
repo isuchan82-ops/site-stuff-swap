@@ -1,12 +1,13 @@
 import { Link } from "react-router-dom";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { MapPin, Clock } from "lucide-react";
+import { MapPin, Clock, Coins } from "lucide-react";
 
 export interface Material {
   id: string;
   title: string;
   price: number;
+  tokenPrice?: number;
   type: "sale" | "buy" | "rent" | "lease";
   location: string;
   imageUrl: string;
@@ -58,9 +59,17 @@ export const MaterialCard = ({ material }: MaterialCardProps) => {
           <h3 className="mb-2 line-clamp-2 text-base font-semibold text-card-foreground">
             {material.title}
           </h3>
-          <p className="mb-3 text-xl font-bold text-primary">
-            {material.price.toLocaleString()}원
-          </p>
+          <div className="mb-3 flex items-center gap-2">
+            <p className="text-xl font-bold text-primary">
+              {material.price.toLocaleString()}원
+            </p>
+            {material.tokenPrice && (
+              <div className="flex items-center gap-1 text-sm font-semibold text-primary">
+                <Coins className="h-4 w-4" />
+                <span>{material.tokenPrice}</span>
+              </div>
+            )}
+          </div>
           <div className="flex items-center justify-between text-xs text-muted-foreground">
             <div className="flex items-center gap-1">
               <MapPin className="h-3 w-3" />

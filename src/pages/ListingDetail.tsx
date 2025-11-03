@@ -14,6 +14,7 @@ import {
   Share2,
   Phone,
   ChevronLeft,
+  Coins,
 } from "lucide-react";
 
 // Mock materials data (same as in Index.tsx)
@@ -22,6 +23,7 @@ const mockMaterials = [
     id: "1",
     title: "H빔 철골 200x200 (10개)",
     price: 1500000,
+    tokenPrice: 3,
     type: "sale",
     location: "서울 강남구",
     imageUrl: "https://images.unsplash.com/photo-1581094271901-8022df4466f9?w=800&auto=format&fit=crop",
@@ -32,6 +34,7 @@ const mockMaterials = [
     id: "2",
     title: "콘크리트 블록 (200개 이상)",
     price: 800000,
+    tokenPrice: 2,
     type: "sale",
     location: "인천 부평구",
     imageUrl: "https://images.unsplash.com/photo-1572981779307-38b8cabb2407?w=800&auto=format&fit=crop",
@@ -42,6 +45,7 @@ const mockMaterials = [
     id: "3",
     title: "건설용 비계파이프 일괄",
     price: 3000000,
+    tokenPrice: 6,
     type: "rent",
     location: "경기 성남시",
     imageUrl: "https://images.unsplash.com/photo-1590856029826-c7a73142bbf1?w=800&auto=format&fit=crop",
@@ -52,6 +56,7 @@ const mockMaterials = [
     id: "4",
     title: "철근 D19 (1톤)",
     price: 2200000,
+    tokenPrice: 4,
     type: "sale",
     location: "서울 송파구",
     imageUrl: "https://images.unsplash.com/photo-1504307651254-35680f356dfd?w=800&auto=format&fit=crop",
@@ -62,6 +67,7 @@ const mockMaterials = [
     id: "5",
     title: "각파이프 100x100x5T",
     price: 450000,
+    tokenPrice: 1,
     type: "sale",
     location: "부산 해운대구",
     imageUrl: "https://images.unsplash.com/photo-1513828583688-c52646db42da?w=800&auto=format&fit=crop",
@@ -72,6 +78,7 @@ const mockMaterials = [
     id: "6",
     title: "타워크레인 임대 (월단위)",
     price: 15000000,
+    tokenPrice: 30,
     type: "lease",
     location: "경기 광명시",
     imageUrl: "https://images.unsplash.com/photo-1589939705384-5185137a7f0f?w=800&auto=format&fit=crop",
@@ -218,9 +225,17 @@ const ListingDetail = () => {
                       {typeLabels[listing.type]}
                     </Badge>
                     <h1 className="mb-2 text-2xl font-bold">{listing.title}</h1>
-                    <p className="text-3xl font-bold text-primary">
-                      {listing.price.toLocaleString()}원
-                    </p>
+                    <div className="flex items-center gap-3">
+                      <p className="text-3xl font-bold text-primary">
+                        {listing.price.toLocaleString()}원
+                      </p>
+                      {listing.tokenPrice && (
+                        <div className="flex items-center gap-1 text-lg font-semibold text-primary">
+                          <Coins className="h-5 w-5" />
+                          <span>{listing.tokenPrice}</span>
+                        </div>
+                      )}
+                    </div>
                   </div>
                   <Button
                     variant="ghost"
