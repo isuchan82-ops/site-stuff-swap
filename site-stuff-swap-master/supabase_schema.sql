@@ -11,7 +11,20 @@ CREATE TABLE IF NOT EXISTS profiles (
   total_reviews INTEGER DEFAULT 0,
   response_rate INTEGER DEFAULT 0,
   total_sales INTEGER DEFAULT 0,
-  tokens INTEGER DEFAULT 50000,
+  tokens INTEGER DEFAULT 0,
+  balance INTEGER DEFAULT 0,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- 1-1. 사용자 계좌 정보 테이블
+CREATE TABLE IF NOT EXISTS user_accounts (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE NOT NULL,
+  bank_name TEXT NOT NULL,
+  account_number TEXT NOT NULL,
+  account_holder TEXT NOT NULL,
+  is_default BOOLEAN DEFAULT FALSE,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
@@ -46,7 +59,7 @@ CREATE TABLE IF NOT EXISTS token_transactions (
   id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
   user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE NOT NULL,
   amount INTEGER NOT NULL,
-  transaction_type TEXT NOT NULL CHECK (transaction_type IN ('earn', 'spend', 'transfer', 'purchase', 'refund')),
+  transaction_type TEXT NOT NULL CHECK (transaction_type IN ('earn', 'spend', 'transfer', 'purchase', 'refund', 'sell')),
   description TEXT,
   listing_id UUID REFERENCES listings(id) ON DELETE SET NULL,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
@@ -123,12 +136,13 @@ CREATE POLICY "Users can update own profile" ON profiles
 CREATE OR REPLACE FUNCTION public.handle_new_user()
 RETURNS TRIGGER AS $$
 BEGIN
-  INSERT INTO public.profiles (id, name, phone, tokens)
+  INSERT INTO public.profiles (id, name, phone, tokens, balance)
   VALUES (
     NEW.id,
     NEW.raw_user_meta_data->>'name',
     NEW.raw_user_meta_data->>'phone',
-    50000
+    0,
+    0
   );
   RETURN NEW;
 END;
@@ -266,5 +280,19 @@ CREATE TRIGGER update_chat_rooms_updated_at BEFORE UPDATE ON chat_rooms
   FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
 CREATE TRIGGER update_payments_updated_at BEFORE UPDATE ON payments
+  FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+
+-- User Accounts 테이블 RLS 활성화
+ALTER TABLE user_accounts ENABLE ROW LEVEL SECURITY;
+
+-- 사용자는 자신의 계좌만 볼 수 있음
+CREATE POLICY "Users can view own accounts" ON user_accounts
+  FOR SELECT USING (auth.uid() = user_id);
+
+-- 사용자는 자신의 계좌만 추가/수정/삭제 가능
+CREATE POLICY "Users can manage own accounts" ON user_accounts
+  FOR ALL USING (auth.uid() = user_id);
+
+CREATE TRIGGER update_user_accounts_updated_at BEFORE UPDATE ON user_accounts
   FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 

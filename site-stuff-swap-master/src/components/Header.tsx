@@ -35,7 +35,7 @@ export const Header = () => {
     
     if (!error && data) {
       setProfile(data);
-      setMyTokens(data.tokens || 50000);
+      setMyTokens(data.tokens || 0);
     }
   };
 
@@ -61,7 +61,7 @@ export const Header = () => {
         loadUserProfile(session.user.id);
       } else {
         setProfile(null);
-        setMyTokens(50000);
+        setMyTokens(0);
       }
     });
 
@@ -85,8 +85,8 @@ export const Header = () => {
       if (savedTokens) {
         setMyTokens(parseInt(savedTokens));
       } else {
-        localStorage.setItem("userTokens", "50000");
-        setMyTokens(50000);
+        localStorage.setItem("userTokens", "0");
+        setMyTokens(0);
       }
 
       // 토큰 업데이트 이벤트 리스너

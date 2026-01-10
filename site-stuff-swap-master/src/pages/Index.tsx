@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Header } from "@/components/Header";
 import { MaterialCard, Material } from "@/components/MaterialCard";
 import { Button } from "@/components/ui/button";
@@ -104,11 +104,46 @@ const Index = () => {
   const [selectedCategory, setSelectedCategory] = useState("전체");
   const [selectedType, setSelectedType] = useState("all");
   const [allMaterials, setAllMaterials] = useState<Material[]>(mockMaterials);
+  const materialsSectionRef = useRef<HTMLElement>(null);
+  const filtersSectionRef = useRef<HTMLElement>(null);
+  const isInitialMount = useRef(true);
 
   useEffect(() => {
     const userListings = JSON.parse(localStorage.getItem("userListings") || "[]");
     setAllMaterials([...userListings, ...mockMaterials]);
   }, []);
+
+  // 카테고리 변경 시 부드럽게 스크롤 (필요한 경우에만)
+  useEffect(() => {
+    // 최초 마운트 시에는 스크롤하지 않음
+    if (isInitialMount.current) {
+      isInitialMount.current = false;
+      return;
+    }
+
+    if (materialsSectionRef.current) {
+      const headerHeight = 64; // Header 높이 (h-16 = 64px)
+      const filtersHeight = filtersSectionRef.current?.offsetHeight || 0;
+      const offset = headerHeight + filtersHeight;
+      const elementTop = (materialsSectionRef.current?.offsetTop || 0) - offset;
+      const currentScrollY = window.scrollY;
+      
+      // 현재 스크롤 위치가 materials 섹션보다 위에 있고, 차이가 충분히 클 때만 스크롤
+      // (사용자가 이미 해당 섹션을 보고 있으면 스크롤하지 않음)
+      const scrollThreshold = 200; // 200px 이상 차이가 날 때만 스크롤
+      const shouldScroll = currentScrollY < elementTop - scrollThreshold;
+
+      if (shouldScroll) {
+        // 약간의 지연 후 스크롤 (필터링이 완료된 후)
+        setTimeout(() => {
+          window.scrollTo({
+            top: Math.max(0, elementTop),
+            behavior: "smooth",
+          });
+        }, 150);
+      }
+    }
+  }, [selectedCategory, selectedType]);
 
   // 카테고리 매핑
   const categoryMap: Record<string, "steel" | "concrete" | "wood" | "scaffold" | "equipment" | "other" | undefined> = {
@@ -197,17 +232,43 @@ const Index = () => {
       </section>
 
       {/* Filters */}
-      <section className="border-b border-border bg-card">
+      <section ref={filtersSectionRef} className="border-b border-border bg-card">
         <div className="container mx-auto px-4 py-4">
           <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-            <div className="flex gap-2 overflow-x-auto pb-2 md:pb-0">
+            <div className="flex gap-2 overflow-x-auto pb-2 md:pb-0 scrollbar-hide">
               {categories.map((category) => (
                 <Button
                   key={category}
                   variant={selectedCategory === category ? "default" : "outline"}
                   size="sm"
-                  onClick={() => setSelectedCategory(category)}
-                  className="whitespace-nowrap"
+                  onClick={() => {
+                    setSelectedCategory(category);
+                    // 클릭한 버튼이 보이도록 스크롤 (모바일에서만, 가로 스크롤만)
+                    const button = document.querySelector(`[data-category="${category}"]`) as HTMLElement;
+                    if (button && window.innerWidth < 768) {
+                      // 모바일에서만 가로 스크롤 (세로 스크롤은 하지 않음)
+                      const container = button.parentElement;
+                      if (container) {
+                        const buttonLeft = button.offsetLeft;
+                        const buttonWidth = button.offsetWidth;
+                        const containerWidth = container.offsetWidth;
+                        const scrollLeft = container.scrollLeft;
+                        const buttonRight = buttonLeft + buttonWidth;
+                        const visibleLeft = scrollLeft;
+                        const visibleRight = scrollLeft + containerWidth;
+
+                        // 버튼이 보이지 않을 때만 스크롤
+                        if (buttonLeft < visibleLeft || buttonRight > visibleRight) {
+                          container.scrollTo({
+                            left: buttonLeft - containerWidth / 2 + buttonWidth / 2,
+                            behavior: "smooth",
+                          });
+                        }
+                      }
+                    }
+                  }}
+                  data-category={category}
+                  className="whitespace-nowrap transition-all duration-300 hover:scale-105"
                 >
                   {category}
                 </Button>
@@ -235,18 +296,26 @@ const Index = () => {
       </section>
 
       {/* Materials Grid */}
-      <section className="container mx-auto px-4 py-8">
+      <section ref={materialsSectionRef} className="container mx-auto px-4 py-8">
         <div className="mb-6 flex items-center justify-between">
           <h2 className="text-2xl font-bold">최근 등록 자재</h2>
           <p className="text-sm text-muted-foreground">총 {filteredMaterials.length}개</p>
         </div>
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {filteredMaterials.map((material) => (
-            <MaterialCard key={material.id} material={material} />
+          {filteredMaterials.map((material, index) => (
+            <div
+              key={material.id}
+              className="fade-in"
+              style={{
+                animationDelay: `${Math.min(index * 30, 300)}ms`,
+              }}
+            >
+              <MaterialCard material={material} />
+            </div>
           ))}
         </div>
         {filteredMaterials.length === 0 && (
-          <div className="flex flex-col items-center justify-center py-16 text-center">
+          <div className="flex flex-col items-center justify-center py-16 text-center fade-in">
             <p className="text-lg text-muted-foreground">조건에 맞는 자재가 없습니다</p>
           </div>
         )}
