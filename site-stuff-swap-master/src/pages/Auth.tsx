@@ -1,14 +1,19 @@
-import { useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useState, useEffect } from "react";
+import { useNavigate, Link, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
+import { supabase } from "@/lib/supabase";
 
 const Auth = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const defaultTab = searchParams.get("tab") || "login";
+  const [activeTab, setActiveTab] = useState(defaultTab);
+  
   const [loginData, setLoginData] = useState({ email: "", password: "" });
   const [signupData, setSignupData] = useState({
     name: "",
@@ -17,18 +22,51 @@ const Auth = () => {
     confirmPassword: "",
     phone: "",
   });
+  const [isLoading, setIsLoading] = useState(false);
 
-  const handleLogin = (e: React.FormEvent) => {
+  useEffect(() => {
+    const tab = searchParams.get("tab");
+    if (tab === "login" || tab === "signup") {
+      setActiveTab(tab);
+    }
+  }, [searchParams]);
+
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!loginData.email || !loginData.password) {
       toast.error("이메일과 비밀번호를 입력해주세요");
       return;
     }
-    toast.success("로그인 성공!");
-    setTimeout(() => navigate("/"), 1000);
+
+    setIsLoading(true);
+    try {
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: loginData.email,
+        password: loginData.password,
+      });
+
+      if (error) {
+        toast.error(error.message || "로그인에 실패했습니다");
+        return;
+      }
+
+      if (data.user) {
+        toast.success("로그인 성공!");
+        // 사용자 정보를 localStorage에 저장 (선택사항)
+        localStorage.setItem("user", JSON.stringify(data.user));
+        // 인증 상태 변경 이벤트 트리거 (Header 업데이트용)
+        window.dispatchEvent(new CustomEvent("authStateChanged"));
+        setTimeout(() => navigate("/"), 1000);
+      }
+    } catch (error) {
+      toast.error("로그인 중 오류가 발생했습니다");
+      console.error("Login error:", error);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
-  const handleSignup = (e: React.FormEvent) => {
+  const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!signupData.name || !signupData.email || !signupData.password) {
       toast.error("필수 항목을 모두 입력해주세요");
@@ -38,8 +76,50 @@ const Auth = () => {
       toast.error("비밀번호가 일치하지 않습니다");
       return;
     }
-    toast.success("회원가입 성공!");
-    setTimeout(() => navigate("/"), 1000);
+    if (signupData.password.length < 6) {
+      toast.error("비밀번호는 최소 6자 이상이어야 합니다");
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      const { data, error } = await supabase.auth.signUp({
+        email: signupData.email,
+        password: signupData.password,
+        options: {
+          data: {
+            name: signupData.name,
+            phone: signupData.phone,
+          },
+        },
+      });
+
+      if (error) {
+        toast.error(error.message || "회원가입에 실패했습니다");
+        return;
+      }
+
+      if (data.user) {
+        toast.success("회원가입이 완료되었습니다! 이메일을 확인해주세요.");
+        // 회원가입 성공 후 로그인 탭으로 전환
+        setTimeout(() => {
+          setSignupData({
+            name: "",
+            email: signupData.email, // 이메일은 유지
+            password: "",
+            confirmPassword: "",
+            phone: "",
+          });
+          setActiveTab("login");
+          setLoginData({ email: signupData.email, password: "" });
+        }, 2000);
+      }
+    } catch (error) {
+      toast.error("회원가입 중 오류가 발생했습니다");
+      console.error("Signup error:", error);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -52,7 +132,7 @@ const Auth = () => {
           <span className="text-2xl font-bold">건마켓</span>
         </Link>
 
-        <Tabs defaultValue="login" className="w-full">
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
           <TabsList className="grid w-full grid-cols-2">
             <TabsTrigger value="login">로그인</TabsTrigger>
             <TabsTrigger value="signup">회원가입</TabsTrigger>
@@ -94,8 +174,13 @@ const Auth = () => {
                       required
                     />
                   </div>
-                  <Button type="submit" variant="hero" className="w-full">
-                    로그인
+                  <Button 
+                    type="submit" 
+                    variant="hero" 
+                    className="w-full"
+                    disabled={isLoading}
+                  >
+                    {isLoading ? "로그인 중..." : "로그인"}
                   </Button>
                 </form>
               </CardContent>
@@ -179,8 +264,13 @@ const Auth = () => {
                       required
                     />
                   </div>
-                  <Button type="submit" variant="hero" className="w-full">
-                    회원가입
+                  <Button 
+                    type="submit" 
+                    variant="hero" 
+                    className="w-full"
+                    disabled={isLoading}
+                  >
+                    {isLoading ? "회원가입 중..." : "회원가입"}
                   </Button>
                 </form>
               </CardContent>

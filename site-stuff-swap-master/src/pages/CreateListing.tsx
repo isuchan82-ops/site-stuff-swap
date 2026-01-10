@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Header } from "@/components/Header";
 import { Button } from "@/components/ui/button";
@@ -15,10 +15,14 @@ import {
 } from "@/components/ui/select";
 import { Upload, X } from "lucide-react";
 import { toast } from "sonner";
+import { supabase } from "@/lib/supabase";
 
 const CreateListing = () => {
   const navigate = useNavigate();
-  const [images, setImages] = useState<string[]>([]);
+  const [images, setImages] = useState<File[]>([]);
+  const [imagePreviewUrls, setImagePreviewUrls] = useState<string[]>([]);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [user, setUser] = useState<any>(null);
   const [formData, setFormData] = useState({
     title: "",
     type: "",
@@ -29,21 +33,38 @@ const CreateListing = () => {
     description: "",
   });
 
+  // 로그인 체크
+  useEffect(() => {
+    const checkAuth = async () => {
+      const { data: { user: currentUser } } = await supabase.auth.getUser();
+      if (!currentUser) {
+        toast.error("로그인이 필요합니다");
+        navigate("/auth");
+        return;
+      }
+      setUser(currentUser);
+    };
+    checkAuth();
+  }, [navigate]);
+
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (files) {
-      const newImages = Array.from(files).map((file) =>
-        URL.createObjectURL(file)
-      );
-      setImages([...images, ...newImages].slice(0, 10));
+      const newFiles = Array.from(files).slice(0, 10 - images.length);
+      const newPreviews = newFiles.map((file) => URL.createObjectURL(file));
+      setImages([...images, ...newFiles]);
+      setImagePreviewUrls([...imagePreviewUrls, ...newPreviews]);
     }
   };
 
   const removeImage = (index: number) => {
+    // 미리보기 URL 해제
+    URL.revokeObjectURL(imagePreviewUrls[index]);
     setImages(images.filter((_, i) => i !== index));
+    setImagePreviewUrls(imagePreviewUrls.filter((_, i) => i !== index));
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
     if (!formData.title || !formData.type || !formData.price || !formData.location) {
@@ -51,35 +72,108 @@ const CreateListing = () => {
       return;
     }
 
-    // Save to localStorage
-    const price = parseInt(formData.price);
-    const tokenPrice = formData.tokenPrice 
-      ? parseInt(formData.tokenPrice) 
-      : Math.max(1, Math.round(price / 500000));
-    
-    const newListing = {
-      id: `listing-${Date.now()}`,
-      title: formData.title,
-      price: price,
-      tokenPrice: tokenPrice,
-      type: formData.type as "sale" | "buy" | "rent" | "lease",
-      category: formData.category as "steel" | "concrete" | "wood" | "scaffold" | "equipment" | "other" | undefined,
-      location: formData.location,
-      imageUrl: images[0] || "https://images.unsplash.com/photo-1581094271901-8022df4466f9?w=800&auto=format&fit=crop",
-      timeAgo: "방금 전",
-      status: "available" as const,
-    };
+    // 현재 사용자 확인
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) {
+      toast.error("로그인이 필요합니다");
+      navigate("/auth");
+      return;
+    }
 
-    const existingListings = JSON.parse(localStorage.getItem("userListings") || "[]");
-    localStorage.setItem("userListings", JSON.stringify([newListing, ...existingListings]));
+    setIsSubmitting(true);
 
-    // Dispatch custom event to update MyPage in real-time
-    window.dispatchEvent(new Event("userListingsUpdated"));
+    try {
+      const price = parseInt(formData.price);
+      const tokenPrice = formData.tokenPrice 
+        ? parseInt(formData.tokenPrice) 
+        : Math.max(1, Math.round(price / 500000));
 
-    toast.success("자재가 등록되었습니다!");
-    setTimeout(() => {
-      navigate("/");
-    }, 1000);
+      // 1. 게시물 먼저 생성
+      const { data: listing, error: listingError } = await supabase
+        .from("listings")
+        .insert({
+          user_id: user.id,
+          title: formData.title,
+          description: formData.description || null,
+          price: price,
+          token_price: tokenPrice,
+          type: formData.type,
+          category: formData.category || null,
+          location: formData.location,
+          status: "available",
+        })
+        .select()
+        .single();
+
+      if (listingError) {
+        console.error("Listing error:", listingError);
+        toast.error("게시물 등록에 실패했습니다: " + listingError.message);
+        return;
+      }
+
+      // 2. 이미지가 있으면 업로드 및 저장
+      if (images.length > 0 && listing) {
+        const uploadedImageUrls: string[] = [];
+
+        // 이미지를 Supabase Storage에 업로드하거나 base64로 저장
+        // Storage 버킷이 설정되지 않은 경우를 대비해 일단 이미지 URL만 저장
+        // (실제 구현 시 Storage 업로드 코드 추가 필요)
+        for (let i = 0; i < images.length; i++) {
+          const file = images[i];
+          const fileExt = file.name.split('.').pop();
+          const fileName = `${listing.id}/${Date.now()}-${i}.${fileExt}`;
+
+          // Supabase Storage에 업로드 시도
+          const { data: uploadData, error: uploadError } = await supabase.storage
+            .from('listing-images')
+            .upload(fileName, file, {
+              cacheControl: '3600',
+              upsert: false
+            });
+
+          if (uploadError) {
+            console.error("Upload error:", uploadError);
+            // Storage 업로드 실패 시 미리보기 URL 사용 (임시)
+            uploadedImageUrls.push(imagePreviewUrls[i]);
+          } else {
+            // 업로드 성공 시 Public URL 가져오기
+            const { data: { publicUrl } } = supabase.storage
+              .from('listing-images')
+              .getPublicUrl(fileName);
+            uploadedImageUrls.push(publicUrl);
+          }
+
+          // listing_images 테이블에 저장
+          await supabase.from("listing_images").insert({
+            listing_id: listing.id,
+            image_url: uploadedImageUrls[i] || imagePreviewUrls[i],
+            image_order: i,
+          });
+        }
+      } else if (listing) {
+        // 이미지가 없을 경우 기본 이미지 URL 저장
+        const defaultImageUrl = "https://images.unsplash.com/photo-1581094271901-8022df4466f9?w=800&auto=format&fit=crop";
+        await supabase.from("listing_images").insert({
+          listing_id: listing.id,
+          image_url: defaultImageUrl,
+          image_order: 0,
+        });
+      }
+
+      toast.success("자재가 등록되었습니다!");
+      
+      // 이전 localStorage 기반 이벤트 (기존 코드 호환성)
+      window.dispatchEvent(new Event("userListingsUpdated"));
+      
+      setTimeout(() => {
+        navigate("/");
+      }, 1000);
+    } catch (error) {
+      console.error("Submit error:", error);
+      toast.error("게시물 등록 중 오류가 발생했습니다");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -99,10 +193,10 @@ const CreateListing = () => {
               <CardContent className="p-6">
                 <Label className="mb-2 block">사진 등록 (최대 10장)</Label>
                 <div className="grid grid-cols-3 gap-4 md:grid-cols-5">
-                  {images.map((image, index) => (
+                  {imagePreviewUrls.map((preview, index) => (
                     <div key={index} className="relative aspect-square">
                       <img
-                        src={image}
+                        src={preview}
                         alt={`Upload ${index + 1}`}
                         className="h-full w-full rounded-lg object-cover"
                       />
@@ -119,7 +213,7 @@ const CreateListing = () => {
                     <label className="flex aspect-square cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-border bg-muted transition-colors hover:bg-muted/60">
                       <Upload className="mb-2 h-6 w-6 text-muted-foreground" />
                       <span className="text-xs text-muted-foreground">
-                        {images.length}/10
+                        {imagePreviewUrls.length}/10
                       </span>
                       <input
                         type="file"
@@ -268,8 +362,13 @@ const CreateListing = () => {
               >
                 취소
               </Button>
-              <Button type="submit" variant="hero" className="flex-1">
-                등록하기
+              <Button 
+                type="submit" 
+                variant="hero" 
+                className="flex-1"
+                disabled={isSubmitting}
+              >
+                {isSubmitting ? "등록 중..." : "등록하기"}
               </Button>
             </div>
           </form>
