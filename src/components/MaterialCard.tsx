@@ -9,6 +9,7 @@ export interface Material {
   price: number;
   tokenPrice?: number;
   type: "sale" | "buy" | "rent" | "lease";
+  category?: "steel" | "concrete" | "wood" | "scaffold" | "equipment" | "other";
   location: string;
   imageUrl: string;
   timeAgo: string;

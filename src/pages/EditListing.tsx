@@ -26,6 +26,7 @@ const EditListing = () => {
     type: "",
     category: "",
     price: "",
+    tokenPrice: "",
     location: "",
     description: "",
   });
@@ -38,8 +39,9 @@ const EditListing = () => {
       setFormData({
         title: listing.title,
         type: listing.type,
-        category: "",
+        category: listing.category || "",
         price: listing.price.toString(),
+        tokenPrice: listing.tokenPrice?.toString() || "",
         location: listing.location,
         description: "",
       });
@@ -74,14 +76,19 @@ const EditListing = () => {
 
     const userListings = JSON.parse(localStorage.getItem("userListings") || "[]");
     const price = parseInt(formData.price);
+    const tokenPrice = formData.tokenPrice 
+      ? parseInt(formData.tokenPrice) 
+      : Math.max(1, Math.round(price / 500000));
+    
     const updatedListings = userListings.map((listing: Material) => {
       if (listing.id === id) {
         return {
           ...listing,
           title: formData.title,
           price: price,
-          tokenPrice: Math.max(1, Math.round(price / 500000)),
+          tokenPrice: tokenPrice,
           type: formData.type as "sale" | "buy" | "rent" | "lease",
+          category: formData.category as "steel" | "concrete" | "wood" | "scaffold" | "equipment" | "other" | undefined,
           location: formData.location,
           imageUrl: images[0] || listing.imageUrl,
         };
@@ -90,6 +97,9 @@ const EditListing = () => {
     });
 
     localStorage.setItem("userListings", JSON.stringify(updatedListings));
+
+    // Dispatch custom event to update MyPage in real-time
+    window.dispatchEvent(new Event("userListingsUpdated"));
 
     toast.success("자재가 수정되었습니다!");
     setTimeout(() => {
@@ -103,6 +113,9 @@ const EditListing = () => {
     const userListings = JSON.parse(localStorage.getItem("userListings") || "[]");
     const updatedListings = userListings.filter((listing: Material) => listing.id !== id);
     localStorage.setItem("userListings", JSON.stringify(updatedListings));
+
+    // Dispatch custom event to update MyPage in real-time
+    window.dispatchEvent(new Event("userListingsUpdated"));
 
     toast.success("자재가 삭제되었습니다");
     navigate("/materials");
@@ -213,7 +226,7 @@ const EditListing = () => {
                         <SelectItem value="concrete">콘크리트</SelectItem>
                         <SelectItem value="wood">목재</SelectItem>
                         <SelectItem value="scaffold">비계</SelectItem>
-                        <SelectItem value="equipment">장비/기械</SelectItem>
+                        <SelectItem value="equipment">장비/기계</SelectItem>
                         <SelectItem value="other">기타자재</SelectItem>
                       </SelectContent>
                     </Select>
@@ -228,25 +241,45 @@ const EditListing = () => {
                       type="number"
                       placeholder="1500000"
                       value={formData.price}
-                      onChange={(e) =>
-                        setFormData({ ...formData, price: e.target.value })
-                      }
+                      onChange={(e) => {
+                        const priceValue = e.target.value;
+                        setFormData({ ...formData, price: priceValue });
+                        // 가격이 변경되면 토큰 가격 자동 계산 (토큰 가격이 비어있을 때만)
+                        if (priceValue && !formData.tokenPrice) {
+                          const calculatedToken = Math.max(1, Math.round(parseInt(priceValue) / 500000));
+                          setFormData(prev => ({ ...prev, tokenPrice: calculatedToken.toString() }));
+                        }
+                      }}
                       required
                     />
                   </div>
 
                   <div>
-                    <Label htmlFor="location">거래 지역 *</Label>
+                    <Label htmlFor="tokenPrice">토큰 개수</Label>
                     <Input
-                      id="location"
-                      placeholder="예: 서울 강남구"
-                      value={formData.location}
+                      id="tokenPrice"
+                      type="number"
+                      placeholder="자동 계산"
+                      value={formData.tokenPrice}
                       onChange={(e) =>
-                        setFormData({ ...formData, location: e.target.value })
+                        setFormData({ ...formData, tokenPrice: e.target.value })
                       }
-                      required
+                      min="1"
                     />
                   </div>
+                </div>
+
+                <div>
+                  <Label htmlFor="location">거래 지역 *</Label>
+                  <Input
+                    id="location"
+                    placeholder="예: 서울 강남구"
+                    value={formData.location}
+                    onChange={(e) =>
+                      setFormData({ ...formData, location: e.target.value })
+                    }
+                    required
+                  />
                 </div>
 
                 <div>

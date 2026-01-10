@@ -93,6 +93,8 @@ const ListingDetail = () => {
   const [isLiked, setIsLiked] = useState(false);
   const [material, setMaterial] = useState<Material | null>(null);
   const [selectedImage, setSelectedImage] = useState(0);
+  const [views, setViews] = useState(0);
+  const [likes, setLikes] = useState(0);
 
   const typeLabels: Record<string, string> = {
     sale: "판매",
@@ -117,6 +119,24 @@ const ListingDetail = () => {
     
     if (foundMaterial) {
       setMaterial(foundMaterial);
+      // Initialize views and likes
+      const initialViews = Math.floor(Math.random() * 200) + 50;
+      const initialLikes = Math.floor(Math.random() * 30) + 5;
+      setViews(initialViews);
+      setLikes(initialLikes);
+      
+      // Load liked status from localStorage
+      const likedItems = JSON.parse(localStorage.getItem("likedItems") || "[]");
+      setIsLiked(likedItems.includes(id));
+    }
+    
+    // Increase view count when page loads
+    if (id) {
+      const viewCounts = JSON.parse(localStorage.getItem("viewCounts") || "{}");
+      const currentViews = viewCounts[id] || Math.floor(Math.random() * 200) + 50;
+      viewCounts[id] = currentViews + 1;
+      localStorage.setItem("viewCounts", JSON.stringify(viewCounts));
+      setViews(viewCounts[id]);
     }
   }, [id]);
 
@@ -134,6 +154,33 @@ const ListingDetail = () => {
     );
   }
 
+  // Handle like button click
+  const handleLikeClick = () => {
+    const newLikedState = !isLiked;
+    setIsLiked(newLikedState);
+    
+    // Update likes count
+    if (newLikedState) {
+      setLikes(likes + 1);
+    } else {
+      setLikes(Math.max(0, likes - 1));
+    }
+    
+    // Save liked status to localStorage
+    const likedItems = JSON.parse(localStorage.getItem("likedItems") || "[]");
+    if (newLikedState) {
+      if (!likedItems.includes(id)) {
+        likedItems.push(id);
+      }
+    } else {
+      const index = likedItems.indexOf(id);
+      if (index > -1) {
+        likedItems.splice(index, 1);
+      }
+    }
+    localStorage.setItem("likedItems", JSON.stringify(likedItems));
+  };
+
   // Convert single image to array for display
   const images = [material.imageUrl];
   
@@ -147,8 +194,8 @@ const ListingDetail = () => {
 상태: ${statusLabels[material.status]}
 
 문의 및 실물 확인 환영합니다.`,
-    views: Math.floor(Math.random() * 200) + 50,
-    likes: Math.floor(Math.random() * 30) + 5,
+    views,
+    likes,
     seller: {
       name: "판매자",
       avatar: "",
@@ -240,7 +287,7 @@ const ListingDetail = () => {
                   <Button
                     variant="ghost"
                     size="icon"
-                    onClick={() => setIsLiked(!isLiked)}
+                    onClick={handleLikeClick}
                   >
                     <Heart
                       className={`h-5 w-5 ${isLiked ? "fill-primary text-primary" : ""}`}
@@ -301,7 +348,12 @@ const ListingDetail = () => {
 
             {/* Action Buttons */}
             <div className="space-y-2">
-              <Button variant="hero" size="lg" className="w-full">
+              <Button 
+                variant="hero" 
+                size="lg" 
+                className="w-full"
+                onClick={() => navigate(`/chat?listingId=${id}`)}
+              >
                 <MessageCircle className="mr-2 h-5 w-5" />
                 채팅하기
               </Button>

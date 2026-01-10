@@ -21,6 +21,7 @@ const mockMaterials: Material[] = [
     price: 1500000,
     tokenPrice: 3,
     type: "sale",
+    category: "steel",
     location: "서울 강남구",
     imageUrl: "https://images.unsplash.com/photo-1581094271901-8022df4466f9?w=800&auto=format&fit=crop",
     timeAgo: "2시간 전",
@@ -32,6 +33,7 @@ const mockMaterials: Material[] = [
     price: 800000,
     tokenPrice: 2,
     type: "sale",
+    category: "concrete",
     location: "인천 부평구",
     imageUrl: "https://images.unsplash.com/photo-1572981779307-38b8cabb2407?w=800&auto=format&fit=crop",
     timeAgo: "5시간 전",
@@ -43,6 +45,7 @@ const mockMaterials: Material[] = [
     price: 3000000,
     tokenPrice: 6,
     type: "rent",
+    category: "scaffold",
     location: "경기 성남시",
     imageUrl: "https://images.unsplash.com/photo-1590856029826-c7a73142bbf1?w=800&auto=format&fit=crop",
     timeAgo: "1일 전",
@@ -54,6 +57,7 @@ const mockMaterials: Material[] = [
     price: 2200000,
     tokenPrice: 4,
     type: "sale",
+    category: "steel",
     location: "서울 송파구",
     imageUrl: "https://images.unsplash.com/photo-1504307651254-35680f356dfd?w=800&auto=format&fit=crop",
     timeAgo: "3시간 전",
@@ -65,6 +69,7 @@ const mockMaterials: Material[] = [
     price: 450000,
     tokenPrice: 1,
     type: "sale",
+    category: "steel",
     location: "부산 해운대구",
     imageUrl: "https://images.unsplash.com/photo-1513828583688-c52646db42da?w=800&auto=format&fit=crop",
     timeAgo: "6시간 전",
@@ -76,6 +81,7 @@ const mockMaterials: Material[] = [
     price: 15000000,
     tokenPrice: 30,
     type: "lease",
+    category: "equipment",
     location: "경기 광명시",
     imageUrl: "https://images.unsplash.com/photo-1589939705384-5185137a7f0f?w=800&auto=format&fit=crop",
     timeAgo: "2일 전",
@@ -104,6 +110,45 @@ const Index = () => {
     setAllMaterials([...userListings, ...mockMaterials]);
   }, []);
 
+  // 카테고리 매핑
+  const categoryMap: Record<string, "steel" | "concrete" | "wood" | "scaffold" | "equipment" | "other" | undefined> = {
+    "전체": undefined,
+    "철골/철근": "steel",
+    "콘크리트": "concrete",
+    "목재": "wood",
+    "비계": "scaffold",
+    "장비/기계": "equipment",
+    "기타자재": "other",
+  };
+
+  // 검색 핸들러
+  const handleSearch = (e?: React.FormEvent) => {
+    if (e) {
+      e.preventDefault();
+    }
+    // 검색은 실시간으로 필터링되므로 별도 동작 불필요
+    // 필요시 검색 로직 추가 가능
+  };
+
+  // 필터링된 자재
+  const filteredMaterials = allMaterials.filter((material) => {
+    // 카테고리 필터
+    const categoryMatch = 
+      selectedCategory === "전체" || 
+      material.category === categoryMap[selectedCategory];
+    
+    // 거래 유형 필터
+    const typeMatch = selectedType === "all" || material.type === selectedType;
+    
+    // 검색어 필터 (제목, 위치에서 검색)
+    const searchMatch = 
+      !searchQuery.trim() || 
+      material.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      material.location.toLowerCase().includes(searchQuery.toLowerCase());
+    
+    return categoryMatch && typeMatch && searchMatch;
+  });
+
   return (
     <div className="min-h-screen bg-background">
       <Header />
@@ -126,21 +171,27 @@ const Index = () => {
             내 주변에서 찾는 건설 자재 거래 플랫폼
           </p>
           <div className="w-full max-w-2xl">
-            <div className="flex gap-2">
+            <form onSubmit={handleSearch} className="flex gap-2">
               <div className="relative flex-1">
                 <Search className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   type="text"
-                  placeholder="자재명, 규격 등을 검색하세요"
+                  placeholder="자재명, 규격, 지역 등을 검색하세요"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      handleSearch();
+                    }
+                  }}
                   className="h-14 pl-10 pr-4 text-base bg-white/95 backdrop-blur"
                 />
               </div>
-              <Button variant="hero" size="lg" className="h-14 px-8">
+              <Button type="submit" variant="hero" size="lg" className="h-14 px-8">
                 검색
               </Button>
-            </div>
+            </form>
           </div>
         </div>
       </section>
@@ -187,13 +238,18 @@ const Index = () => {
       <section className="container mx-auto px-4 py-8">
         <div className="mb-6 flex items-center justify-between">
           <h2 className="text-2xl font-bold">최근 등록 자재</h2>
-          <p className="text-sm text-muted-foreground">총 {allMaterials.length}개</p>
+          <p className="text-sm text-muted-foreground">총 {filteredMaterials.length}개</p>
         </div>
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {allMaterials.map((material) => (
+          {filteredMaterials.map((material) => (
             <MaterialCard key={material.id} material={material} />
           ))}
         </div>
+        {filteredMaterials.length === 0 && (
+          <div className="flex flex-col items-center justify-center py-16 text-center">
+            <p className="text-lg text-muted-foreground">조건에 맞는 자재가 없습니다</p>
+          </div>
+        )}
       </section>
     </div>
   );

@@ -24,6 +24,7 @@ const CreateListing = () => {
     type: "",
     category: "",
     price: "",
+    tokenPrice: "",
     location: "",
     description: "",
   });
@@ -52,12 +53,17 @@ const CreateListing = () => {
 
     // Save to localStorage
     const price = parseInt(formData.price);
+    const tokenPrice = formData.tokenPrice 
+      ? parseInt(formData.tokenPrice) 
+      : Math.max(1, Math.round(price / 500000));
+    
     const newListing = {
       id: `listing-${Date.now()}`,
       title: formData.title,
       price: price,
-      tokenPrice: Math.max(1, Math.round(price / 500000)),
+      tokenPrice: tokenPrice,
       type: formData.type as "sale" | "buy" | "rent" | "lease",
+      category: formData.category as "steel" | "concrete" | "wood" | "scaffold" | "equipment" | "other" | undefined,
       location: formData.location,
       imageUrl: images[0] || "https://images.unsplash.com/photo-1581094271901-8022df4466f9?w=800&auto=format&fit=crop",
       timeAgo: "방금 전",
@@ -66,6 +72,9 @@ const CreateListing = () => {
 
     const existingListings = JSON.parse(localStorage.getItem("userListings") || "[]");
     localStorage.setItem("userListings", JSON.stringify([newListing, ...existingListings]));
+
+    // Dispatch custom event to update MyPage in real-time
+    window.dispatchEvent(new Event("userListingsUpdated"));
 
     toast.success("자재가 등록되었습니다!");
     setTimeout(() => {
@@ -193,25 +202,45 @@ const CreateListing = () => {
                       type="number"
                       placeholder="1500000"
                       value={formData.price}
-                      onChange={(e) =>
-                        setFormData({ ...formData, price: e.target.value })
-                      }
+                      onChange={(e) => {
+                        const priceValue = e.target.value;
+                        setFormData({ ...formData, price: priceValue });
+                        // 가격이 변경되면 토큰 가격 자동 계산 (토큰 가격이 비어있을 때만)
+                        if (priceValue && !formData.tokenPrice) {
+                          const calculatedToken = Math.max(1, Math.round(parseInt(priceValue) / 500000));
+                          setFormData(prev => ({ ...prev, tokenPrice: calculatedToken.toString() }));
+                        }
+                      }}
                       required
                     />
                   </div>
 
                   <div>
-                    <Label htmlFor="location">거래 지역 *</Label>
+                    <Label htmlFor="tokenPrice">토큰 개수</Label>
                     <Input
-                      id="location"
-                      placeholder="예: 서울 강남구"
-                      value={formData.location}
+                      id="tokenPrice"
+                      type="number"
+                      placeholder="자동 계산"
+                      value={formData.tokenPrice}
                       onChange={(e) =>
-                        setFormData({ ...formData, location: e.target.value })
+                        setFormData({ ...formData, tokenPrice: e.target.value })
                       }
-                      required
+                      min="1"
                     />
                   </div>
+                </div>
+
+                <div>
+                  <Label htmlFor="location">거래 지역 *</Label>
+                  <Input
+                    id="location"
+                    placeholder="예: 서울 강남구"
+                    value={formData.location}
+                    onChange={(e) =>
+                      setFormData({ ...formData, location: e.target.value })
+                    }
+                    required
+                  />
                 </div>
 
                 <div>

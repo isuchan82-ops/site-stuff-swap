@@ -26,15 +26,24 @@ const Materials = () => {
     setAllMaterials(userListings);
   }, []);
 
-  const handleSearch = () => {
-    if (searchQuery.length < 2) {
+  const handleSearch = (e?: React.FormEvent) => {
+    if (e) {
+      e.preventDefault();
+    }
+
+    if (!searchQuery.trim()) {
       return;
     }
 
-    const filtered = allMaterials.filter((material) =>
-      material.title.toLowerCase().includes(searchQuery.toLowerCase())
-    );
+    const filtered = allMaterials.filter((material) => {
+      const typeMatch = selectedType === "all" || material.type === selectedType;
+      const searchMatch = 
+        material.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        material.location.toLowerCase().includes(searchQuery.toLowerCase());
+      return typeMatch && searchMatch;
+    });
 
+    // 검색 결과가 1개일 때 자동으로 상세 페이지로 이동
     if (filtered.length === 1) {
       navigate(`/listing/${filtered[0].id}`);
     }
@@ -43,8 +52,9 @@ const Materials = () => {
   const filteredMaterials = allMaterials.filter((material) => {
     const typeMatch = selectedType === "all" || material.type === selectedType;
     const searchMatch = 
-      searchQuery.length < 2 || 
-      material.title.toLowerCase().includes(searchQuery.toLowerCase());
+      !searchQuery.trim() || 
+      material.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      material.location.toLowerCase().includes(searchQuery.toLowerCase());
     return typeMatch && searchMatch;
   });
 
@@ -62,22 +72,27 @@ const Materials = () => {
       <section className="border-b border-border bg-card">
         <div className="container mx-auto px-4 py-6">
           <div className="mx-auto max-w-2xl">
-            <div className="flex gap-2">
+            <form onSubmit={handleSearch} className="flex gap-2">
               <div className="relative flex-1">
                 <Search className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   type="text"
-                  placeholder="자재명을 검색하세요 (2글자 이상)"
+                  placeholder="자재명, 지역 등을 검색하세요"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  onKeyDown={(e) => e.key === "Enter" && handleSearch()}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      handleSearch();
+                    }
+                  }}
                   className="h-12 pl-10 pr-4"
                 />
               </div>
-              <Button onClick={handleSearch} size="lg">
+              <Button type="submit" onClick={handleSearch} size="lg">
                 검색
               </Button>
-            </div>
+            </form>
           </div>
         </div>
       </section>
@@ -153,7 +168,11 @@ const Materials = () => {
         </div>
         {filteredMaterials.length === 0 && (
           <div className="flex flex-col items-center justify-center py-16 text-center">
-            <p className="text-lg text-muted-foreground">등록된 자재가 없습니다</p>
+            <p className="text-lg text-muted-foreground">
+              {searchQuery.trim() || selectedType !== "all" 
+                ? "조건에 맞는 자재가 없습니다" 
+                : "등록된 자재가 없습니다"}
+            </p>
           </div>
         )}
       </section>

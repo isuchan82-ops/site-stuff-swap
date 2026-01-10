@@ -4,18 +4,34 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { TrendingUp, TrendingDown, Coins, ArrowUpRight, ArrowDownRight } from "lucide-react";
-import { useState } from "react";
-import { useToast } from "@/hooks/use-toast";
+import { useState, useEffect } from "react";
+import { toast as sonnerToast } from "sonner";
 
 export default function TokenMarket() {
   const [buyAmount, setBuyAmount] = useState("");
   const [sellAmount, setSellAmount] = useState("");
-  const { toast } = useToast();
+  const [myTokens, setMyTokens] = useState(50000);
 
-  // 목업 데이터
-  const tokenPrice = 1250; // 1토큰당 원화 가격
-  const myTokens = 50000;
-  const myBalance = 5000000; // 보유 원화
+  // GMT 토큰 가격
+  const tokenPrice = 1250; // 1토큰당 원화 가격 (GMT)
+  
+  // 기본 보유 원화
+  const baseBalance = 10000000; // 10,000,000원
+
+  // localStorage에서 보유 토큰 불러오기
+  useEffect(() => {
+    const savedTokens = localStorage.getItem("userTokens");
+    if (savedTokens) {
+      setMyTokens(parseInt(savedTokens));
+    } else {
+      // 초기값 설정
+      localStorage.setItem("userTokens", "50000");
+      setMyTokens(50000);
+    }
+  }, []);
+
+  // 보유 원화 계산 (기본 원화 + 보유 토큰 * GMT)
+  const myBalance = baseBalance + (myTokens * tokenPrice);
 
   const priceHistory = [
     { date: "2025-10-28", price: 1100 },
@@ -26,63 +42,117 @@ export default function TokenMarket() {
     { date: "2025-11-02", price: 1250 },
   ];
 
-  const tradeHistory = [
-    { id: 1, type: "매수", amount: 10000, price: 1200, date: "2025-11-01 14:32" },
-    { id: 2, type: "매도", amount: 5000, price: 1180, date: "2025-10-31 10:15" },
-    { id: 3, type: "매수", amount: 20000, price: 1150, date: "2025-10-30 16:45" },
-  ];
+  // localStorage에서 거래 내역 불러오기
+  const [tradeHistory, setTradeHistory] = useState<Array<{
+    id: number;
+    type: string;
+    amount: number;
+    price: number;
+    date: string;
+  }>>([]);
+
+  useEffect(() => {
+    const savedHistory = JSON.parse(localStorage.getItem("tokenTradeHistory") || "[]");
+    if (savedHistory.length > 0) {
+      setTradeHistory(savedHistory);
+    } else {
+      // 초기 거래 내역
+      const initialHistory = [
+        { id: 1, type: "매수", amount: 10000, price: 1200, date: "2025-11-01 14:32" },
+        { id: 2, type: "매도", amount: 5000, price: 1180, date: "2025-10-31 10:15" },
+        { id: 3, type: "매수", amount: 20000, price: 1150, date: "2025-10-30 16:45" },
+      ];
+      setTradeHistory(initialHistory);
+      localStorage.setItem("tokenTradeHistory", JSON.stringify(initialHistory));
+    }
+  }, []);
+
+  // 거래 내역 업데이트를 위한 useEffect
+  useEffect(() => {
+    const handleTradeUpdate = () => {
+      const savedHistory = JSON.parse(localStorage.getItem("tokenTradeHistory") || "[]");
+      setTradeHistory(savedHistory);
+    };
+    window.addEventListener("tokensUpdated", handleTradeUpdate);
+    return () => window.removeEventListener("tokensUpdated", handleTradeUpdate);
+  }, []);
 
   const handleBuy = () => {
     if (!buyAmount || parseFloat(buyAmount) <= 0) {
-      toast({
-        title: "입력 오류",
-        description: "구매할 토큰 수량을 입력해주세요.",
-        variant: "destructive",
-      });
+      sonnerToast.error("구매할 토큰 수량을 입력해주세요.");
       return;
     }
 
-    const cost = parseFloat(buyAmount) * tokenPrice;
-    if (cost > myBalance) {
-      toast({
-        title: "잔액 부족",
-        description: "보유 원화가 부족합니다.",
-        variant: "destructive",
-      });
+    const buyTokens = parseFloat(buyAmount);
+    const cost = buyTokens * tokenPrice;
+    const currentBalance = baseBalance + (myTokens * tokenPrice);
+
+    if (cost > currentBalance) {
+      sonnerToast.error("보유 원화가 부족합니다.");
       return;
     }
 
-    toast({
-      title: "매수 완료",
-      description: `${buyAmount} 토큰을 ${cost.toLocaleString()}원에 구매했습니다.`,
-    });
+    // 보유 토큰 증가
+    const newTokens = myTokens + buyTokens;
+    setMyTokens(newTokens);
+    localStorage.setItem("userTokens", newTokens.toString());
+
+    // 거래 내역 저장
+    const savedHistory = JSON.parse(localStorage.getItem("tokenTradeHistory") || "[]");
+    const newTrade = {
+      id: Date.now(),
+      type: "매수",
+      amount: buyTokens,
+      price: tokenPrice,
+      date: new Date().toLocaleString("ko-KR"),
+    };
+    savedHistory.unshift(newTrade);
+    localStorage.setItem("tokenTradeHistory", JSON.stringify(savedHistory));
+    setTradeHistory(savedHistory);
+
+    // Header 업데이트를 위한 이벤트 발생
+    window.dispatchEvent(new Event("tokensUpdated"));
+
+    sonnerToast.success(`${buyTokens.toLocaleString()} GMT를 ${cost.toLocaleString()}원에 구매했습니다.`);
     setBuyAmount("");
   };
 
   const handleSell = () => {
     if (!sellAmount || parseFloat(sellAmount) <= 0) {
-      toast({
-        title: "입력 오류",
-        description: "판매할 토큰 수량을 입력해주세요.",
-        variant: "destructive",
-      });
+      sonnerToast.error("판매할 토큰 수량을 입력해주세요.");
       return;
     }
 
-    if (parseFloat(sellAmount) > myTokens) {
-      toast({
-        title: "토큰 부족",
-        description: "보유 토큰이 부족합니다.",
-        variant: "destructive",
-      });
+    const sellTokens = parseFloat(sellAmount);
+
+    if (sellTokens > myTokens) {
+      sonnerToast.error("보유 토큰이 부족합니다.");
       return;
     }
 
-    const revenue = parseFloat(sellAmount) * tokenPrice;
-    toast({
-      title: "매도 완료",
-      description: `${sellAmount} 토큰을 ${revenue.toLocaleString()}원에 판매했습니다.`,
-    });
+    // 보유 토큰 감소
+    const newTokens = myTokens - sellTokens;
+    setMyTokens(newTokens);
+    localStorage.setItem("userTokens", newTokens.toString());
+
+    // 거래 내역 저장
+    const savedHistory = JSON.parse(localStorage.getItem("tokenTradeHistory") || "[]");
+    const newTrade = {
+      id: Date.now(),
+      type: "매도",
+      amount: sellTokens,
+      price: tokenPrice,
+      date: new Date().toLocaleString("ko-KR"),
+    };
+    savedHistory.unshift(newTrade);
+    localStorage.setItem("tokenTradeHistory", JSON.stringify(savedHistory));
+    setTradeHistory(savedHistory);
+
+    // Header 업데이트를 위한 이벤트 발생
+    window.dispatchEvent(new Event("tokensUpdated"));
+
+    const revenue = sellTokens * tokenPrice;
+    sonnerToast.success(`${sellTokens.toLocaleString()} GMT를 ${revenue.toLocaleString()}원에 판매했습니다.`);
     setSellAmount("");
   };
 
@@ -196,12 +266,16 @@ export default function TokenMarket() {
                   </div>
                   <div className="text-right">
                     <div className="font-bold text-foreground">{myTokens.toLocaleString()} GMT</div>
-                    <div className="text-xs text-muted-foreground">≈ {(myTokens * tokenPrice).toLocaleString()}원</div>
                   </div>
                 </div>
                 <div className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
                   <span className="text-sm text-muted-foreground">보유 원화</span>
                   <span className="font-bold text-foreground">{myBalance.toLocaleString()}원</span>
+                </div>
+                <div className="text-xs text-muted-foreground text-center pt-2">
+                  보유 원화 = {baseBalance.toLocaleString()} + (보유 토큰 × GMT)
+                  <br />
+                  = {baseBalance.toLocaleString()} + ({myTokens.toLocaleString()} × {tokenPrice.toLocaleString()})
                 </div>
               </CardContent>
             </Card>

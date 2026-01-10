@@ -2,6 +2,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { ThemeProvider } from "next-themes";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Index from "./pages/Index";
 import NotFound from "./pages/NotFound";
@@ -13,31 +14,35 @@ import Auth from "./pages/Auth";
 import MyPage from "./pages/MyPage";
 import TokenMarket from "./pages/TokenMarket";
 import Chat from "./pages/Chat";
+import Popular from "./pages/Popular";
 
 const queryClient = new QueryClient();
 
 const App = () => (
-  <QueryClientProvider client={queryClient}>
-    <TooltipProvider>
-      <Toaster />
-      <Sonner />
-      <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Index />} />
-          <Route path="/materials" element={<Materials />} />
-          <Route path="/listing/:id" element={<ListingDetail />} />
-          <Route path="/create-listing" element={<CreateListing />} />
-          <Route path="/edit-listing/:id" element={<EditListing />} />
-          <Route path="/auth" element={<Auth />} />
-          <Route path="/my-page" element={<MyPage />} />
-          <Route path="/token-market" element={<TokenMarket />} />
-          <Route path="/chat" element={<Chat />} />
-          {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-          <Route path="*" element={<NotFound />} />
-        </Routes>
-      </BrowserRouter>
-    </TooltipProvider>
-  </QueryClientProvider>
+  <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
+    <QueryClientProvider client={queryClient}>
+      <TooltipProvider>
+        <Toaster />
+        <Sonner />
+        <BrowserRouter>
+          <Routes>
+            <Route path="/" element={<Index />} />
+            <Route path="/popular" element={<Popular />} />
+            <Route path="/materials" element={<Materials />} />
+            <Route path="/listing/:id" element={<ListingDetail />} />
+            <Route path="/create-listing" element={<CreateListing />} />
+            <Route path="/edit-listing/:id" element={<EditListing />} />
+            <Route path="/auth" element={<Auth />} />
+            <Route path="/my-page" element={<MyPage />} />
+            <Route path="/token-market" element={<TokenMarket />} />
+            <Route path="/chat" element={<Chat />} />
+            {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </BrowserRouter>
+      </TooltipProvider>
+    </QueryClientProvider>
+  </ThemeProvider>
 );
 
 export default App;
